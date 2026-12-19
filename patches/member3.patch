@@ -1,0 +1,130 @@
+diff -ruN a/xv6/Makefile b/xv6/Makefile
+--- a/xv6/Makefile	2026-12-19 03:44:33.348821019 +0500
++++ b/xv6/Makefile	2026-12-19 03:44:33.360880297 +0500
+@@ -131,6 +131,7 @@
+ .PRECIOUS: %.o
+ 
+ UPROGS=\
++	$U/_memtest\
+ 	$U/_tlbtest\
+ 	$U/_pftest\
+ 	$U/_cat\
+diff -ruN a/xv6/kernel/defs.h b/xv6/kernel/defs.h
+--- a/xv6/kernel/defs.h	2026-11-05 21:38:31.000000000 +0500
++++ b/xv6/kernel/defs.h	2026-12-19 03:44:33.360636689 +0500
+@@ -184,3 +184,5 @@
+ 
+ // number of elements in fixed-size array
+ #define NELEM(x) (sizeof(x) / sizeof((x)[0]))
++
++int g8size(int);
+diff -ruN a/xv6/kernel/proc.c b/xv6/kernel/proc.c
+--- a/xv6/kernel/proc.c	2026-12-19 03:44:33.348604202 +0500
++++ b/xv6/kernel/proc.c	2026-12-19 03:44:33.360636689 +0500
+@@ -332,6 +332,7 @@
+   if (p == initproc)
+     panic("init exiting");
+ 
++  printk("exit pid=%d bytes=%lu\n", p->pid, p->sz);
+   // Close all open files.
+   for (int fd = 0; fd < NOFILE; fd++) {
+     if (p->ofile[fd]) {
+@@ -704,3 +705,20 @@
+     printk("\n");
+   }
+ }
++
++// Snapshot of virtual address-space size, including lazy reservations.
++int
++g8size(int pid)
++{
++  if(pid <= 0) return -1;
++  for(struct proc *p = proc; p < &proc[NPROC]; ++p){
++    acquire(&p->lock);
++    if(p->state != UNUSED && p->pid == pid){
++      uint64 n = __atomic_load_n(&p->sz, __ATOMIC_RELAXED);
++      release(&p->lock);
++      return n > 0x7fffffff ? -1 : (int)n;
++    }
++    release(&p->lock);
++  }
++  return -1;
++}
+diff -ruN a/xv6/kernel/syscall.c b/xv6/kernel/syscall.c
+--- a/xv6/kernel/syscall.c	2026-12-19 03:44:33.348709150 +0500
++++ b/xv6/kernel/syscall.c	2026-12-19 03:44:33.360756940 +0500
+@@ -104,6 +104,7 @@
+ extern uint64 sys_close(void);
+ extern uint64 sys_pgfaults(void);
+ extern uint64 sys_tlbflushes(void);
++extern uint64 sys_memusage(void);
+ extern uint64 sys_sync(void);
+ 
+ // An array mapping syscall numbers from syscall.h
+@@ -133,6 +134,7 @@
+   [SYS_close]   = sys_close,
+   [SYS_pgfaults] = sys_pgfaults,
+   [SYS_tlbflushes] = sys_tlbflushes,
++  [SYS_memusage] = sys_memusage,
+   [SYS_sync]    = sys_sync,
+   // clang-format on
+ };
+diff -ruN a/xv6/kernel/syscall.h b/xv6/kernel/syscall.h
+--- a/xv6/kernel/syscall.h	2026-12-19 03:44:33.348604202 +0500
++++ b/xv6/kernel/syscall.h	2026-12-19 03:44:33.360636689 +0500
+@@ -25,3 +25,5 @@
+ #define SYS_pgfaults 23
+ 
+ #define SYS_tlbflushes 24
++
++#define SYS_memusage 25
+diff -ruN a/xv6/kernel/sysproc.c b/xv6/kernel/sysproc.c
+--- a/xv6/kernel/sysproc.c	2026-12-19 03:44:33.348709150 +0500
++++ b/xv6/kernel/sysproc.c	2026-12-19 03:44:33.360756940 +0500
+@@ -122,3 +122,11 @@
+ {
+   return myproc()->nswitch;
+ }
++
++uint64
++sys_memusage(void)
++{
++  int pid;
++  argint(0, &pid);
++  return g8size(pid);
++}
+diff -ruN a/xv6/user/memtest.c b/xv6/user/memtest.c
+--- a/xv6/user/memtest.c	1970-01-01 05:00:00.000000000 +0500
++++ b/xv6/user/memtest.c	2026-12-19 03:44:33.360821938 +0500
+@@ -0,0 +1,13 @@
++
++#include "kernel/types.h"
++#include "user/user.h"
++
++int main(void)
++{
++  int pid = getpid();
++  int before = memusage(pid);
++  if(sbrk(4096)==SBRK_ERROR) exit(1);
++  int diff = memusage(pid)-before;
++  printf("memtest: address space grew by %d bytes\n",diff);
++  exit(diff!=4096 || memusage(-1)!=-1);
++}
+diff -ruN a/xv6/user/user.h b/xv6/user/user.h
+--- a/xv6/user/user.h	2026-12-19 03:44:33.348709150 +0500
++++ b/xv6/user/user.h	2026-12-19 03:44:33.360756940 +0500
+@@ -52,3 +52,5 @@
+ int pgfaults(void);
+ 
+ int tlbflushes(void);
++
++int memusage(int);
+diff -ruN a/xv6/user/usys.pl b/xv6/user/usys.pl
+--- a/xv6/user/usys.pl	2026-12-19 03:44:33.348709150 +0500
++++ b/xv6/user/usys.pl	2026-12-19 03:44:33.360756940 +0500
+@@ -47,3 +47,5 @@
+ entry("pgfaults");
+ 
+ entry("tlbflushes");
++
++entry("memusage");

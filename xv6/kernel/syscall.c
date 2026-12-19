@@ -102,6 +102,9 @@ extern uint64 sys_unlink(void);
 extern uint64 sys_link(void);
 extern uint64 sys_mkdir(void);
 extern uint64 sys_close(void);
+extern uint64 sys_pgfaults(void);
+extern uint64 sys_tlbflushes(void);
+extern uint64 sys_memusage(void);
 extern uint64 sys_sync(void);
 
 // An array mapping syscall numbers from syscall.h
@@ -129,6 +132,9 @@ static uint64 (*syscalls[])(void) = {
   [SYS_link]    = sys_link,
   [SYS_mkdir]   = sys_mkdir,
   [SYS_close]   = sys_close,
+  [SYS_pgfaults] = sys_pgfaults,
+  [SYS_tlbflushes] = sys_tlbflushes,
+  [SYS_memusage] = sys_memusage,
   [SYS_sync]    = sys_sync,
   // clang-format on
 };

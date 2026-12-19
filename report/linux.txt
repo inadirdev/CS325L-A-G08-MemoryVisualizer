@@ -1,0 +1,6 @@
+Paging: 15
+Paging: 12
+TLB: 36/40, conflicts and flush passed
+Heap: selection, split, free, coalesce, compact, OOM passed
+PASS: 8 stress processes, paused stop, pager death, EOF and cleanup
+PASS: GUI playback, allocation, compact, flush, exports and SIGINT cleanup

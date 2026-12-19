@@ -1,0 +1,9 @@
+build/
+*.o
+*.d
+*.img
+*.sym
+*.asm
+*.pro.user
+moc_*
+ui_*

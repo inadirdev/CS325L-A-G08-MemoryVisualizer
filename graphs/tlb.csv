@@ -1,0 +1,6 @@
+TLB entries,Direct hit %,Associative hit %
+2,0,0
+4,0,0
+8,0,95
+16,31.6667,95
+32,95,95

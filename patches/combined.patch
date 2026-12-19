@@ -1,0 +1,237 @@
+diff -ruN a/xv6/Makefile b/xv6/Makefile
+--- a/xv6/Makefile	2026-11-05 21:38:31.000000000 +0500
++++ b/xv6/Makefile	2026-12-19 03:41:24.593747780 +0500
+@@ -131,6 +131,9 @@
+ .PRECIOUS: %.o
+ 
+ UPROGS=\
++	$U/_memtest\
++	$U/_tlbtest\
++	$U/_pftest\
+ 	$U/_cat\
+ 	$U/_echo\
+ 	$U/_forktest\
+diff -ruN a/xv6/kernel/defs.h b/xv6/kernel/defs.h
+--- a/xv6/kernel/defs.h	2026-11-05 21:38:31.000000000 +0500
++++ b/xv6/kernel/defs.h	2026-12-19 03:41:24.592651797 +0500
+@@ -184,3 +184,5 @@
+ 
+ // number of elements in fixed-size array
+ #define NELEM(x) (sizeof(x) / sizeof((x)[0]))
++
++int g8size(int);
+diff -ruN a/xv6/kernel/proc.c b/xv6/kernel/proc.c
+--- a/xv6/kernel/proc.c	2026-11-05 21:38:31.000000000 +0500
++++ b/xv6/kernel/proc.c	2026-12-19 03:41:24.592651797 +0500
+@@ -123,6 +123,8 @@
+ 
+ found:
+   p->pid = allocpid();
++  p->nswitch = 0;
++  p->pgfaults = 0;
+   p->state = USED;
+ 
+   // Allocate a trapframe page.
+@@ -330,6 +332,7 @@
+   if (p == initproc)
+     panic("init exiting");
+ 
++  printk("exit pid=%d bytes=%lu\n", p->pid, p->sz);
+   // Close all open files.
+   for (int fd = 0; fd < NOFILE; fd++) {
+     if (p->ofile[fd]) {
+@@ -448,6 +451,7 @@
+         // Switch to chosen process.  It is the process's job
+         // to release its lock and then reacquire it
+         // before jumping back to us.
++        p->nswitch++; // dispatch count models flushes
+         p->state = RUNNING;
+         c->proc = p;
+         swtch(&c->context, &p->context);
+@@ -701,3 +705,20 @@
+     printk("\n");
+   }
+ }
++
++// Snapshot of virtual address-space size, including lazy reservations.
++int
++g8size(int pid)
++{
++  if(pid <= 0) return -1;
++  for(struct proc *p = proc; p < &proc[NPROC]; ++p){
++    acquire(&p->lock);
++    if(p->state != UNUSED && p->pid == pid){
++      uint64 n = __atomic_load_n(&p->sz, __ATOMIC_RELAXED);
++      release(&p->lock);
++      return n > 0x7fffffff ? -1 : (int)n;
++    }
++    release(&p->lock);
++  }
++  return -1;
++}
+diff -ruN a/xv6/kernel/proc.h b/xv6/kernel/proc.h
+--- a/xv6/kernel/proc.h	2026-11-05 21:38:31.000000000 +0500
++++ b/xv6/kernel/proc.h	2026-12-19 03:41:24.591438542 +0500
+@@ -80,6 +80,8 @@
+ 
+ // Per-process state
+ struct proc {
++  uint64 nswitch;
++  uint64 pgfaults;
+   struct spinlock lock;
+ 
+   // p->lock must be held when using these:
+diff -ruN a/xv6/kernel/syscall.c b/xv6/kernel/syscall.c
+--- a/xv6/kernel/syscall.c	2026-11-05 21:38:31.000000000 +0500
++++ b/xv6/kernel/syscall.c	2026-12-19 03:41:24.593290771 +0500
+@@ -102,6 +102,9 @@
+ extern uint64 sys_link(void);
+ extern uint64 sys_mkdir(void);
+ extern uint64 sys_close(void);
++extern uint64 sys_pgfaults(void);
++extern uint64 sys_tlbflushes(void);
++extern uint64 sys_memusage(void);
+ extern uint64 sys_sync(void);
+ 
+ // An array mapping syscall numbers from syscall.h
+@@ -129,6 +132,9 @@
+   [SYS_link]    = sys_link,
+   [SYS_mkdir]   = sys_mkdir,
+   [SYS_close]   = sys_close,
++  [SYS_pgfaults] = sys_pgfaults,
++  [SYS_tlbflushes] = sys_tlbflushes,
++  [SYS_memusage] = sys_memusage,
+   [SYS_sync]    = sys_sync,
+   // clang-format on
+ };
+diff -ruN a/xv6/kernel/syscall.h b/xv6/kernel/syscall.h
+--- a/xv6/kernel/syscall.h	2026-11-05 21:38:31.000000000 +0500
++++ b/xv6/kernel/syscall.h	2026-12-19 03:41:24.592651797 +0500
+@@ -21,3 +21,9 @@
+ #define SYS_mkdir  20
+ #define SYS_close  21
+ #define SYS_sync   22
++
++#define SYS_pgfaults 23
++
++#define SYS_tlbflushes 24
++
++#define SYS_memusage 25
+diff -ruN a/xv6/kernel/sysproc.c b/xv6/kernel/sysproc.c
+--- a/xv6/kernel/sysproc.c	2026-11-05 21:38:31.000000000 +0500
++++ b/xv6/kernel/sysproc.c	2026-12-19 03:41:24.593290771 +0500
+@@ -110,3 +110,23 @@
+   release(&tickslock);
+   return xticks;
+ }
++
++uint64
++sys_pgfaults(void)
++{
++  return myproc()->pgfaults;
++}
++
++uint64
++sys_tlbflushes(void)
++{
++  return myproc()->nswitch;
++}
++
++uint64
++sys_memusage(void)
++{
++  int pid;
++  argint(0, &pid);
++  return g8size(pid);
++}
+diff -ruN a/xv6/kernel/trap.c b/xv6/kernel/trap.c
+--- a/xv6/kernel/trap.c	2026-11-05 21:38:31.000000000 +0500
++++ b/xv6/kernel/trap.c	2026-12-19 03:41:24.589596028 +0500
+@@ -71,7 +71,8 @@
+   } else if ((r_scause() == 15 || r_scause() == 13) &&
+              vmfault(p->pagetable, p->sz, r_stval(),
+                      (r_scause() == 13) ? 1 : 0) != 0) {
+-    // page fault on lazily-allocated page
++    // Count successful lazy user faults only.
++    p->pgfaults++;
+   } else {
+     printk("usertrap(): unexpected scause 0x%lx pid=%d\n", r_scause(), p->pid);
+     printk("            sepc=0x%lx stval=0x%lx\n", r_sepc(), r_stval());
+diff -ruN a/xv6/user/memtest.c b/xv6/user/memtest.c
+--- a/xv6/user/memtest.c	1970-01-01 05:00:00.000000000 +0500
++++ b/xv6/user/memtest.c	2026-12-19 03:41:24.593677644 +0500
+@@ -0,0 +1,13 @@
++
++#include "kernel/types.h"
++#include "user/user.h"
++
++int main(void)
++{
++  int pid = getpid();
++  int before = memusage(pid);
++  if(sbrk(4096)==SBRK_ERROR) exit(1);
++  int diff = memusage(pid)-before;
++  printf("memtest: address space grew by %d bytes\n",diff);
++  exit(diff!=4096 || memusage(-1)!=-1);
++}
+diff -ruN a/xv6/user/pftest.c b/xv6/user/pftest.c
+--- a/xv6/user/pftest.c	1970-01-01 05:00:00.000000000 +0500
++++ b/xv6/user/pftest.c	2026-12-19 03:41:24.591282487 +0500
+@@ -0,0 +1,15 @@
++
++#include "kernel/types.h"
++#include "user/user.h"
++
++int main(void)
++{
++  volatile char *buf = sbrklazy(3*4096);
++  if (buf == SBRK_ERROR) exit(1);
++  int before = pgfaults();
++  for(int i=0;i<3;i++) buf[i*4096] = 1;
++  buf[0] = 2;
++  int diff = pgfaults()-before;
++  printf("pftest: %d lazy faults (expected 3)\n", diff);
++  exit(diff != 3);
++}
+diff -ruN a/xv6/user/tlbtest.c b/xv6/user/tlbtest.c
+--- a/xv6/user/tlbtest.c	1970-01-01 05:00:00.000000000 +0500
++++ b/xv6/user/tlbtest.c	2026-12-19 03:41:24.592473558 +0500
+@@ -0,0 +1,12 @@
++
++#include "kernel/types.h"
++#include "user/user.h"
++
++int main(void)
++{
++  int before = tlbflushes();
++  for(int i=0; i<3; i++) pause(2);
++  int diff = tlbflushes()-before;
++  printf("tlbtest: %d more dispatches (flush proxy)\n",diff);
++  exit(diff < 3);
++}
+diff -ruN a/xv6/user/user.h b/xv6/user/user.h
+--- a/xv6/user/user.h	2026-11-05 21:38:31.000000000 +0500
++++ b/xv6/user/user.h	2026-12-19 03:41:24.593290771 +0500
+@@ -48,3 +48,9 @@
+ // umalloc.c
+ void *malloc(uint);
+ void free(void *);
++
++int pgfaults(void);
++
++int tlbflushes(void);
++
++int memusage(int);
+diff -ruN a/xv6/user/usys.pl b/xv6/user/usys.pl
+--- a/xv6/user/usys.pl	2026-11-05 21:38:31.000000000 +0500
++++ b/xv6/user/usys.pl	2026-12-19 03:41:24.593290771 +0500
+@@ -43,3 +43,9 @@
+ entry("pause");
+ entry("uptime");
+ entry("sync");
++
++entry("pgfaults");
++
++entry("tlbflushes");
++
++entry("memusage");

@@ -110,3 +110,23 @@ sys_uptime(void)
   release(&tickslock);
   return xticks;
 }
+
+uint64
+sys_pgfaults(void)
+{
+  return myproc()->pgfaults;
+}
+
+uint64
+sys_tlbflushes(void)
+{
+  return myproc()->nswitch;
+}
+
+uint64
+sys_memusage(void)
+{
+  int pid;
+  argint(0, &pid);
+  return g8size(pid);
+}

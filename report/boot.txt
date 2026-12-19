@@ -1,0 +1,15 @@
+xv6 kernel is booting
+
+hart 1 starting
+hart 2 starting
+init: starting sh
+$ pftest
+pftest: 3 lazy faults (expected 3)
+exit pid=3 bytes=28672
+$ tlbtest
+tlbtest: 6 more dispatches (flush proxy)
+exit pid=4 bytes=16384
+$ memtest
+memtest: address space grew by 4096 bytes
+exit pid=5 bytes=20480
+$ PASS: three xv6 programs

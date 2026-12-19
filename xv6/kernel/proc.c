@@ -123,6 +123,8 @@ allocproc(void)
 
 found:
   p->pid = allocpid();
+  p->nswitch = 0;
+  p->pgfaults = 0;
   p->state = USED;
 
   // Allocate a trapframe page.
@@ -330,6 +332,7 @@ kexit(int status)
   if (p == initproc)
     panic("init exiting");
 
+  printk("exit pid=%d bytes=%lu\n", p->pid, p->sz);
   // Close all open files.
   for (int fd = 0; fd < NOFILE; fd++) {
     if (p->ofile[fd]) {
@@ -448,6 +451,7 @@ scheduler(void)
         // Switch to chosen process.  It is the process's job
         // to release its lock and then reacquire it
         // before jumping back to us.
+        p->nswitch++; // dispatch count models flushes
         p->state = RUNNING;
         c->proc = p;
         swtch(&c->context, &p->context);
@@ -700,4 +704,21 @@ procdump(void)
     printk("%d %s %s", p->pid, state, p->name);
     printk("\n");
   }
+}
+
+// Snapshot of virtual address-space size, including lazy reservations.
+int
+g8size(int pid)
+{
+  if(pid <= 0) return -1;
+  for(struct proc *p = proc; p < &proc[NPROC]; ++p){
+    acquire(&p->lock);
+    if(p->state != UNUSED && p->pid == pid){
+      uint64 n = __atomic_load_n(&p->sz, __ATOMIC_RELAXED);
+      release(&p->lock);
+      return n > 0x7fffffff ? -1 : (int)n;
+    }
+    release(&p->lock);
+  }
+  return -1;
 }
