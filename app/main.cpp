@@ -27,7 +27,7 @@ struct Window : QWidget {
   QProcess experiment;
   QElapsedTimer last;
   explicit Window(string path) : s(path) {
-    setWindowTitle("G8   /   Memory Visualizer");
+    setWindowTitle("Memory Visualizer");
     resize(1160, 760);
     setStyleSheet(R"(
    QWidget{background:#0c1523;color:#e8eef8;font:14px 'DejaVu Sans'}
@@ -50,7 +50,7 @@ struct Window : QWidget {
       return r;
     };
     auto line = row(root);
-    auto title = new QLabel("Memory Visualizer    /    G8");
+    auto title = new QLabel("Memory Visualizer");
     title->setObjectName("hero");
     line->addWidget(title);
 
