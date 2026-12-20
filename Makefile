@@ -14,8 +14,17 @@ build/memviz: app/main.cpp $(HEADERS) | workers
 	$(CXX) $(CXXFLAGS) $< -o $@ $$(pkg-config --cflags --libs Qt6Widgets)
 build/check: tests/check.cpp $(HEADERS) | workers
 	$(CXX) $(CXXFLAGS) $< -o $@
-test: build/check
+build/test_pager: module1-242754/test_pager.cpp module1-242754/pager.h app/model.h | build
+	$(CXX) $(CXXFLAGS) $< -o $@
+test-pager: build/test_pager
+	./build/test_pager
+test: test-pager build/check
 	./build/check
 run: all
 	./build/memviz
-.PHONY: all workers test run
+.PHONY: all workers test-pager test run
+
+.PHONY: clean
+clean:
+	$(RM) build/memviz build/check build/test_pager build/stress_proc \
+	      build/pager_worker build/tlb_worker build/heap_worker
