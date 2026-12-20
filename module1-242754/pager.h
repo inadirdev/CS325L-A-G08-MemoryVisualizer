@@ -22,6 +22,8 @@ struct Pager {
     ++state.total;
     if (miss)
       ++state.faults;
+    else
+      ++state.hits;
     if (miss || lru)
       a[slot] = {r.pid, page, slot, state.total};
     state.frame = slot;
