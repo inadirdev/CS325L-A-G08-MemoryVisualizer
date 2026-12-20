@@ -1,5 +1,17 @@
 #include "pager.h"
 
+static void checkProcessIsolation() {
+  for (bool lru : {false, true}) {
+    Pager p{2, lru};
+    auto a = p.run({Access, 1, 8197});
+    auto b = p.run({Access, 2, 8197});
+    assert(a.fault && b.fault && a.frame != b.frame);
+    auto again = p.run({Access, 1, 8197});
+    assert(!again.fault && again.frame == a.frame);
+    assert(p.state.entries[b.frame].pid == 2);
+  }
+}
+
 static void checkReplacement() {
   for (bool lru : {false, true}) {
     Pager p{2, lru};
@@ -43,6 +55,7 @@ static void checkFrameLimits() {
 }
 
 int main() {
+  checkProcessIsolation();
   checkReplacement();
   checkCounters();
   checkFrameLimits();
