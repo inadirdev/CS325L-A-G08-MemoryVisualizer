@@ -5,6 +5,8 @@ struct Pager {
   bool lru;
   Snapshot state{};
   Map run(Request r) {
+    if (n < 1 || n > 8)
+      throw std::invalid_argument("Pager requires 1 to 8 frames");
     int page = r.value / 4096, slot = 0;
     auto a = state.entries;
     bool miss = true;
