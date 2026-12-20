@@ -1,5 +1,18 @@
 #include "pager.h"
 
+static void checkReplacement() {
+  for (bool lru : {false, true}) {
+    Pager p{2, lru};
+    for (int page : {0, 1, 0})
+      p.run({Access, 1, page * 4096});
+    // Page 0 arrived first, but page 1 was used least recently.
+    auto result = p.run({Access, 1, 2 * 4096});
+    assert(result.fault && result.frame == (lru ? 1 : 0));
+    assert(p.state.entries[result.frame].page == 2);
+    assert(p.state.hits == 1 && p.state.faults == 3);
+  }
+}
+
 static void checkCounters() {
   Pager p{2, false};
   for (int address : {0, 4095, 4096, 4097}) {
@@ -30,6 +43,7 @@ static void checkFrameLimits() {
 }
 
 int main() {
+  checkReplacement();
   checkCounters();
   checkFrameLimits();
   std::cout << "Pager checks passed\n";
