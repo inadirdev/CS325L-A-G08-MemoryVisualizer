@@ -16,6 +16,22 @@ sudo apt install -y build-essential pkg-config qt6-base-dev libgl-dev
 make test && make run
 ```
 
+### Choosing a test
+
+Run these commands from the repository root. Close the GUI before running integration tests.
+
+| Command | What it checks or changes |
+| --- | --- |
+| `make test-pager` | Checks frame limits, hit counts, replacement decisions and PID isolation without Qt or workers. |
+| `make test` | Runs the pager checks and the integration suite for paging, TLB, heap and worker shutdown. |
+| `make clean` | Removes the seven named build executables. Keeps exported graphs, reports and xv6 files. |
+
+For a fresh test build, run `make clean && make test`. Expect
+`Pager checks passed`, then paging fault counts of 15 (FIFO) and 12 (LRU).
+See the [paging walkthrough](module1-242754/README.md) for a two-frame example.
+
+### Manual checks
+
 Open the default screen and press Start. At three frames FIFO ends at 15 faults.
 Choose LRU in the paging tab and press Start again for 12 faults. Changing the
 policy, capacity or input resets the simulation. Pause before manual actions.
