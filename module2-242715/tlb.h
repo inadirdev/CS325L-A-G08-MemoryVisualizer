@@ -10,7 +10,8 @@ struct Cache {
   }
   Cost run(Map m) {
     auto a = state.entries;
-    int page = m.r.value / 4096, pid = m.r.pid;
+    int page = m.r.value / 4096;
+    int pid = m.r.pid;
     // A frame can no longer back its previous translation after eviction.
     if (m.fault)
       for (auto &e : a)
