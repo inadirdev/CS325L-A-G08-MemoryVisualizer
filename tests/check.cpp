@@ -67,7 +67,8 @@ int main() {
   kill(s.workers[0], SIGKILL);
   assert(s.ready(s.out[1]) && !s.take(1));
   s.stop();
-  assert(waitpid(-1, nullptr, WNOHANG) < 0 && errno == ECHILD);
+  assert(waitpid(-1, nullptr, WNOHANG) < 0 &&
+         errno == ECHILD);
   for (auto name : s.names)
     assert(access(name, F_OK) < 0);
   cout << "PASS: 8 stress processes, paused stop, pager death, EOF and cleanup"
