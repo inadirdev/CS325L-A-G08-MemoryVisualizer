@@ -8,7 +8,8 @@
 #include <sys/wait.h>
 #include <unistd.h>
 struct Config {
-  int frames = 3, entries = 4, lru = 0, assoc = 0, best = 0;
+  int frames = 3, entries = 4;
+  int lru = 0, assoc = 0, best = 0;
 };
 struct Session {
   string dir;
