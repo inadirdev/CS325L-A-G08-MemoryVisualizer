@@ -30,7 +30,8 @@ int main() {
     assert(s.execute({Access, 1, page * 4096}));
   assert(s.state[1].hits == 1);
   for (int i = 0; i < s.state[1].count; i++)
-    assert(s.state[1].entries[i].pid != 1 || s.state[1].entries[i].page != 0 ||
+    assert(s.state[1].entries[i].pid != 1 ||
+           s.state[1].entries[i].page != 0 ||
            s.state[1].entries[i].frame != 0);
   cout << "TLB: frame eviction invalidation passed" << endl;
   Heap h{false};
