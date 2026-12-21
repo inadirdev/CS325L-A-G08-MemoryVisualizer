@@ -13,7 +13,7 @@ struct Cache {
     int page = m.r.value / 4096, pid = m.r.pid;
     // A frame can no longer back its previous translation after eviction.
     if (m.fault)
-      for (auto &e : state.entries)
+      for (auto &e : a)
         if (e.frame == m.frame)
           e = Entry{};
     int start = associative ? 0 : page % n, end = associative ? n : start + 1,
@@ -32,6 +32,8 @@ struct Cache {
     ++state.total;
     state.hits += hit;
     a[slot] = {pid, page, m.frame, state.total};
+    for (int i = 0; i < n; i++)
+      state.entries[i] = a[i];
     state.count = n;
     state.frame = slot;
     state.addr = m.frame * 4096 + m.r.value % 4096;

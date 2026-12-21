@@ -20,6 +20,9 @@ int main() {
     for (int v : {0, 4, 0, 4})
       assert(s.execute({Access, 1, v * 4096}));
     assert(s.state[1].hits == (a ? 2 : 0));
+    assert(s.state[1].count == 4);
+    assert(s.state[1].entries[0].pid == 1);
+    assert(s.state[1].entries[0].page == 0);
   }
   cout << "TLB: 36/40, conflicts and flush passed" << endl;
   Heap h{false};
