@@ -6,6 +6,8 @@ struct Heap {
   int next = 1;
   Snapshot state{};
   int choose(int size) {
+    if (size <= 0)
+      return -1;
     int pos = -1;
     for (int i = 0; i < int(list.size()); i++) {
       auto b = list[i];
@@ -29,6 +31,7 @@ struct Heap {
   void compact() {
     int offset = 0;
     vector<Block> packed;
+    packed.reserve(list.size() + 1);
     for (auto b : list)
       if (b.id) {
         b.start = offset;
@@ -41,8 +44,10 @@ struct Heap {
   }
   void snapshot() {
     int freeSpace = 0, big = 0;
-    state.count = list.size();
-    for (int i = 0; i < state.count; i++) {
+    state.count = int(list.size());
+    for (auto &b : state.blocks)
+      b = Block{};
+    for (int i = 0; i < state.count && i < 128; i++) {
       auto b = state.blocks[i] = list[i];
       if (!b.id) {
         freeSpace += b.size;
@@ -56,6 +61,7 @@ struct Heap {
   bool run(Request &r) {
     state.id = 0;
     state.cycles = 0;
+    snapshot();
     if (r.op == Stress) {
       auto it = find_if(list.begin(), list.end(),
                         [&](Block b) { return b.id && b.pid == r.pid; });
@@ -69,10 +75,13 @@ struct Heap {
       }
     }
     if (r.op == Allocate) {
-      int i = choose(r.value);
-      if (r.value <= 0 || i < 0 || list.size() >= 128) {
-        snprintf(state.message, 100, "Allocation failed: %s",
-                 i < 0 ? "out of memory" : "block limit");
+      int i = r.value <= 0 ? -1 : choose(r.value);
+      if (list.size() >= 128) {
+        snprintf(state.message, 100, "Allocation failed: block limit");
+        return false;
+      }
+      if (r.value <= 0 || i < 0) {
+        snprintf(state.message, 100, "Allocation failed: out of memory");
         return false;
       }
       auto b = list[i];
