@@ -20,8 +20,19 @@ int main() {
     for (int v : {0, 4, 0, 4})
       assert(s.execute({Access, 1, v * 4096}));
     assert(s.state[1].hits == (a ? 2 : 0));
+    assert(s.state[1].count == 4);
+    assert(s.state[1].entries[0].pid == 1);
+    assert(s.state[1].entries[0].page == 0);
   }
   cout << "TLB: 36/40, conflicts and flush passed" << endl;
+  assert(s.start({2, 4, 0, 1}));
+  for (int page : {0, 1, 0, 2, 0})
+    assert(s.execute({Access, 1, page * 4096}));
+  assert(s.state[1].hits == 1);
+  for (int i = 0; i < s.state[1].count; i++)
+    assert(s.state[1].entries[i].pid != 1 || s.state[1].entries[i].page != 0 ||
+           s.state[1].entries[i].frame != 0);
+  cout << "TLB: frame eviction invalidation passed" << endl;
   Heap h{false};
   h.list = {{0, 100, 0, 0},
             {101, 500, 0, 0},
