@@ -55,7 +55,8 @@ struct Strip : QWidget {
                            : "HEAP   /   1,024 KiB");
     int n = info.count;
     for (int i = 0; i < n; i++) {
-      int left = i * width() / n, right = (i + 1) * width() / n;
+      int left = i * width() / n,
+          right = (i + 1) * width() / n;
       bool filled = false;
       QString label;
       if (role == 2) {
