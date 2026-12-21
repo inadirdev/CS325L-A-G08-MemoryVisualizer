@@ -4,7 +4,8 @@ int main() {
   Session s("build");
   for (int lru : {0, 1}) {
     assert(s.start({3, 4, lru}));
-    for (int v : {7, 0, 1, 2, 0, 3, 0, 4, 2, 3, 0, 3, 2, 1, 2, 0, 1, 7, 0, 1})
+    for (int v : {7, 0, 1, 2, 0, 3, 0, 4,
+                  2, 3, 0, 3, 2, 1, 2, 0, 1, 7, 0, 1})
       assert(s.execute({Access, 1, v * 4096}));
     assert(s.state[0].faults == (lru ? 12 : 15));
     cout << "Paging: " << s.state[0].faults << endl;
