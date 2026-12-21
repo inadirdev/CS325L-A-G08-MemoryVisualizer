@@ -25,6 +25,7 @@ struct Cache {
         hit = true;
         break;
       }
+      // Find the least recently used entry.
       if (a[i].age < a[slot].age)
         slot = i;
     }
