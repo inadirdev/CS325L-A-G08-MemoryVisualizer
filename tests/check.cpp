@@ -13,7 +13,8 @@ int main() {
     assert(s.start({4, 4, 0, a}));
     for (int j = 0; j < 40; j++)
       assert(s.execute({Access, 1, j % 4 * 4096 + 3}));
-    assert(s.state[1].hits == 36 && s.state[1].addr == 12291);
+    assert(s.state[1].hits == 36 &&
+           s.state[1].addr == 12291);
     assert(s.execute({Flush}));
     assert(s.state[1].entries[0].pid == -1);
     assert(s.start({4, 4, 0, a}));
