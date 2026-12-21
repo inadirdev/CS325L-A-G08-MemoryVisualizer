@@ -40,7 +40,8 @@ struct Heap {
     list.swap(packed);
   }
   void snapshot() {
-    int freeSpace = 0, big = 0;
+    int freeSpace = 0,
+        big = 0;
     state.count = list.size();
     for (int i = 0; i < state.count; i++) {
       auto b = state.blocks[i] = list[i];
