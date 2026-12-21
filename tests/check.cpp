@@ -51,7 +51,8 @@ int main() {
   assert(s.execute({Compact}));
   assert(s.state[2].frag == 0);
   assert(s.execute({Allocate, 1, 2048}));
-  assert(s.state[2].used == 200 && !s.state[2].cycles);
+  assert(s.state[2].used == 200 &&
+         !s.state[2].cycles);
   for (int id : {1, 3})
     assert(s.execute({Release, 1, id}));
   assert(s.state[2].count == 1);
