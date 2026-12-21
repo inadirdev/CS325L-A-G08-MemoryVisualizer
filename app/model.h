@@ -7,7 +7,8 @@ struct Request {
 };
 struct Map {
   Request r;
-  int frame = 0, fault = 0;
+  int frame = 0,
+      fault = 0;
 };
 struct Entry {
   int pid = -1, page = -1, frame = -1, age = 0;
