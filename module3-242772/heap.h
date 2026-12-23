@@ -1,4 +1,6 @@
-#pragma once
+#ifndef MEMORYVISUALIZER_MODULE3_HEAP_H
+#define MEMORYVISUALIZER_MODULE3_HEAP_H
+
 #include "../app/model.h"
 struct Heap {
   bool best;
@@ -115,3 +117,5 @@ struct Heap {
     return true;
   }
 };
+
+#endif
