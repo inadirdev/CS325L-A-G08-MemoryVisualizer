@@ -1,5 +1,6 @@
 #pragma once
 #include "model.h"
+#include <cerrno>
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
@@ -112,6 +113,7 @@ struct Session {
     };
     int in[3], to[3], p[2];
     for (int i = 0; i < 3; i++) {
+      unlink(names[i]);
       if (mkfifo(names[i], 0600))
         return fail();
       owned++;
