@@ -1,5 +1,9 @@
 #pragma once
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <cstdio>
+#include <stdexcept>
+#include <string>
+#include <vector>
 using namespace std;
 enum Operation { Access, Allocate, Release, Flush, Compact, Stress };
 struct Request {
